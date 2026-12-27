@@ -1,8 +1,26 @@
 <div align="center">
 
-# OmniLoom
+# 🧶✨ OmniLoom 🐱🐾
 
-> **“做 RAG 工程做到今天，我环顾四周，发现能把高可用模型网关、七大异构向量库、16+ 怪物文档知识治理和 16 种前沿切片策略一次性锻成一把趁手兵器的，放眼开源圈竟然只有我自己——既然江湖上没人造得出这把剑，那我就亲手铸完，开源出来，让你们见识见识什么叫降维打击。”**
+<table>
+  <tr>
+    <td align="center">
+      <br/>
+      <sub>⚔️ <b>独孤求败 · 铸剑宣言</b> ⚔️</sub>
+      <br/><br/>
+      <h3>
+        <em>“做 RAG 工程做到今天，我环顾四周——</em><br/>
+        <em>能把</em> <kbd>高可用模型网关</kbd> · <kbd>七大异构向量库</kbd> · <kbd>16+ 怪物文档治理</kbd> · <kbd>16 种前沿切片策略</kbd><br/>
+        <em>一次性锻成一把趁手兵器的，放眼开源圈竟然只有我自己。</em><br/>
+        <em>既然江湖上没人造得出这把剑，那我就亲手铸完、开源出来——</em><br/>
+        <em>让你们见识见识什么叫</em> 🔥 <b>降 维 打 击</b> 🔥<em>。”</em>
+      </h3>
+      <br/>
+    </td>
+  </tr>
+</table>
+
+<br/>
 
 **生产级 RAG 与 Agent 全栈基础设施 SDK · 一把梭哈从原始文档到溯源问答的全部脏活累活**
 
@@ -13,7 +31,7 @@
 [![License](https://img.shields.io/badge/License-Apache--2.0-16a34a.svg)](./LICENSE)
 [![CI](https://github.com/La0bALanG/omniloom/actions/workflows/ci.yml/badge.svg)](https://github.com/La0bALanG/omniloom/actions/workflows/ci.yml)
 
-[痛点与杀手锏](#-为什么-omniloom-能把常规-rag-脚手架按在地上摩擦) · [架构总览](#-架构总览) · [极速上手](#-极速上手) · [四大子 SDK 精讲](#-四大子-sdk-硬核能力全景) · [五大 CLI](#-五大命令行工具) · [开发手册](#-完整开发文档)
+[痛点与杀手锏](#为什么-omniloom-能把常规-rag-脚手架按在地上摩擦) · [协议立场](#协议立场声明只认-openai-兼容协议坚决不兼容-anthropic) · [架构总览](#架构总览) · [极速上手](#极速上手) · [四大子 SDK 精讲](#四大子-sdk-硬核能力全景) · [五大 CLI](#五大命令行工具) · [开发手册](#完整开发文档)
 
 </div>
 
@@ -41,7 +59,21 @@
 
 1. **LLM 与 VLM 全链路严格采用 OpenAI 兼容协议**：无论是 DeepSeek、OpenAI、OneAPI / NewAPI、vLLM、SGLang 还是任意兼容 OpenAI 接口规范的模型中转平台，改两行 `.env` 即插即用，零私有方言负担；
 2. **为什么坚决不兼容 Anthropic 协议？**
-   除开工程上拒绝为分裂协议买单之外，态度也很直白：**因为我也要跟全球 AI 开发者一起抵制 A 畜！fuck 达里奥！**
+   除开工程上拒绝为分裂协议买单之外，态度也摆在最前面：
+
+<table>
+  <tr>
+    <td align="center">
+      <br/>
+      <h2>🤬🖕💢🔥 <mark><strong>因为我也要跟全球 AI 开发者一起抵制 A 畜！FUCK 达里奥！</strong></mark> 🔥💢🖕🤬</h2>
+      <br/>
+      <img src="https://img.shields.io/badge/%F0%9F%A4%AC%F0%9F%96%95_BOYCOTT_ANTHROPIC-%E6%8A%B5%E5%88%B6_A_%E7%95%9C_%C2%B7_FUCK_%E8%BE%BE%E9%87%8C%E5%A5%A5_%F0%9F%94%A5%F0%9F%92%A2-dc2626?style=for-the-badge" alt="抵制 A 畜 FUCK 达里奥" />
+      <br/><br/>
+      <sub>💩 <i>绝不为闭源傲慢私有方言写一行兼容代码，只拥抱开放的 OpenAI 事实工业标准！</i> 💩</sub>
+      <br/><br/>
+    </td>
+  </tr>
+</table>
 3. **专项能力垂直打穿国内高性价比黄金组合**：
    - **Embedding 与 Reranker**：原生深度适配 **硅基流动（SiliconFlow）**（完整支持 `Qwen/Qwen3-Embedding-8B` MRL 弹性降维与 `Qwen/Qwen3-Reranker-8B` 交叉精排）；
    - **云端文档版面与公式 OCR**：原生深度适配 **百度 PaddleOCR 官方异步作业 API**（`PaddleOCR-VL-1.8` / `PP-StructureV3` 全托管异步提交与结果回填）。

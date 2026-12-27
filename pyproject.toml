@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omniloom"
-version = "0.1.1"
+version = "0.1.2"
 description = "Production-grade unified RAG & Agent infrastructure SDK: HA OpenAI-compatible LLM/VLM/SiliconFlow/PaddleOCR client, 6-engine vector store abstraction, full-format document governance, and 16-strategy multimodal chunking."
 readme = "README.md"
 license = "Apache-2.0"
