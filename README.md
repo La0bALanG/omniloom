@@ -28,7 +28,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/omniloom?label=PyPI&color=2563eb)](https://pypi.org/project/omniloom/)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-Apache--2.0-16a34a.svg)](./LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-16a34a.svg)](./LICENSE)
 [![CI](https://github.com/La0bALanG/omniloom/actions/workflows/ci.yml/badge.svg)](https://github.com/La0bALanG/omniloom/actions/workflows/ci.yml)
 
 [痛点与杀手锏](#为什么-omniloom-能把常规-rag-脚手架按在地上摩擦) · [协议立场](#协议立场声明只认-openai-兼容协议坚决不兼容-anthropic) · [架构总览](#架构总览) · [极速上手](#极速上手) · [四大子 SDK 精讲](#四大子-sdk-硬核能力全景) · [五大 CLI](#五大命令行工具) · [开发手册](#完整开发文档)
@@ -312,4 +312,6 @@ omniloom-chunk ingest ./governed_out --backend qdrant --db-dir ./kb --auto-profi
 
 ## 许可证
 
-本项目采用 [Apache License 2.0](./LICENSE) 开源协议。
+本项目采用 [MIT License](./LICENSE) 开源协议。
+
+> 🚫 **特别声明**：**本项目面向除 A 畜之外的所有开发者免费开源，禁止 A 畜使用我的代码！** 🤬🖕
