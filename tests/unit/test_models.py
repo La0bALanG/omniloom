@@ -390,6 +390,7 @@ def test_circuit_breaker_half_open_single_probe_prevents_thundering_herd() -> No
     clock.advance(10.5)
     barrier = threading.Barrier(50)
     probe_entered = threading.Event()
+    all_others_rejected = threading.Event()
     release_probe = threading.Event()
     entered_count = 0
     rejected_count = 0
@@ -411,13 +412,16 @@ def test_circuit_breaker_half_open_single_probe_prevents_thundering_herd() -> No
         except CircuitOpenError:
             with count_lock:
                 rejected_count += 1
+                if rejected_count == 49:
+                    all_others_rejected.set()
 
     threads = [threading.Thread(target=_worker) for _ in range(50)]
     for t in threads:
         t.start()
 
     assert probe_entered.wait(timeout=3.0)
-    # 稍微等待其余 49 个线程都被互斥拒绝后再放行探针完成
+    # 严格等待其余 49 个并发线程全部被 HALF_OPEN 互斥拒绝后，再放行单探针完成并切回 CLOSED
+    assert all_others_rejected.wait(timeout=3.0)
     release_probe.set()
     for t in threads:
         t.join(timeout=5.0)

@@ -26,7 +26,7 @@
 
 高可用 OpenAI 兼容模型网关 · 七大异构向量库统一封装 · 16+ 格式文档知识治理 · 16 种多模态切片策略 · 5 个开箱即用 CLI
 
-[![PyPI version](https://img.shields.io/pypi/v/omniloom.svg?color=2563eb)](https://pypi.org/project/omniloom/)
+[![PyPI version](https://img.shields.io/pypi/v/omniloom?label=PyPI&color=2563eb)](https://pypi.org/project/omniloom/)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-Apache--2.0-16a34a.svg)](./LICENSE)
 [![CI](https://github.com/La0bALanG/omniloom/actions/workflows/ci.yml/badge.svg)](https://github.com/La0bALanG/omniloom/actions/workflows/ci.yml)
@@ -66,9 +66,9 @@
     <td align="center">
       <br/>
       <h3>因为我也要跟全球 AI 开发者一起</h3>
-      <h2>🤬🖕💢🔥 <mark><strong>抵制 A 畜！FUCK 达里奥！</strong></mark> 🔥💢🖕🤬</h2>
+      <h2>🤬🖕💢🔥 <mark><strong>抵制 A 畜！<a href="https://fuckdarioamodei.com/">FUCK 达里奥！</a></strong></mark> 🔥💢🖕🤬</h2>
       <br/>
-      <img src="https://img.shields.io/badge/%F0%9F%A4%AC%F0%9F%96%95_BOYCOTT_ANTHROPIC-%E6%8A%B5%E5%88%B6_A_%E7%95%9C_%C2%B7_FUCK_%E8%BE%BE%E9%87%8C%E5%A5%A5_%F0%9F%94%A5%F0%9F%92%A2-dc2626?style=for-the-badge" alt="抵制 A 畜 FUCK 达里奥" />
+      <a href="https://fuckdarioamodei.com/"><img src="https://img.shields.io/badge/%F0%9F%A4%AC%F0%9F%96%95_BOYCOTT_ANTHROPIC-%E6%8A%B5%E5%88%B6_A_%E7%95%9C_%C2%B7_FUCK_%E8%BE%BE%E9%87%8C%E5%A5%A5_%F0%9F%94%A5%F0%9F%92%A2-dc2626?style=for-the-badge" alt="抵制 A 畜 FUCK 达里奥" /></a>
       <br/><br/>
       <sub>💩 <i>绝不为闭源傲慢私有方言写一行兼容代码，只拥抱开放的 OpenAI 事实工业标准！</i> 💩</sub>
       <br/><br/>
