@@ -11,6 +11,7 @@ import pytest
 
 from omniloom.cli.main import main as cli_main
 from omniloom.pipeline import OmniLoomPipeline
+from omniloom.version import __version__
 
 
 def _deterministic_embed(texts: list[str], dim: int = 32) -> np.ndarray:
@@ -131,7 +132,7 @@ def test_master_cli_doctor_init_env_and_subcommands(tmp_path: Path, capsys: pyte
     # 1. doctor --json
     assert cli_main(["doctor", "--json"]) == 0
     doc_payload = json.loads(capsys.readouterr().out)
-    assert doc_payload["omniloom_version"] == "0.1.0"
+    assert doc_payload["omniloom_version"] == __version__
     engines = {item["engine"] for item in doc_payload["vector_stores"]}
     assert {"numpy", "faiss", "qdrant", "milvus", "chroma", "lancedb", "redis"}.issubset(engines)
 
