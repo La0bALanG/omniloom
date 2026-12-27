@@ -65,7 +65,8 @@
   <tr>
     <td align="center">
       <br/>
-      <h2>🤬🖕💢🔥 <mark><strong>因为我也要跟全球 AI 开发者一起抵制 A 畜！FUCK 达里奥！</strong></mark> 🔥💢🖕🤬</h2>
+      <h3>因为我也要跟全球 AI 开发者一起</h3>
+      <h2>🤬🖕💢🔥 <mark><strong>抵制 A 畜！FUCK 达里奥！</strong></mark> 🔥💢🖕🤬</h2>
       <br/>
       <img src="https://img.shields.io/badge/%F0%9F%A4%AC%F0%9F%96%95_BOYCOTT_ANTHROPIC-%E6%8A%B5%E5%88%B6_A_%E7%95%9C_%C2%B7_FUCK_%E8%BE%BE%E9%87%8C%E5%A5%A5_%F0%9F%94%A5%F0%9F%92%A2-dc2626?style=for-the-badge" alt="抵制 A 畜 FUCK 达里奥" />
       <br/><br/>
@@ -74,6 +75,7 @@
     </td>
   </tr>
 </table>
+
 3. **专项能力垂直打穿国内高性价比黄金组合**：
    - **Embedding 与 Reranker**：原生深度适配 **硅基流动（SiliconFlow）**（完整支持 `Qwen/Qwen3-Embedding-8B` MRL 弹性降维与 `Qwen/Qwen3-Reranker-8B` 交叉精排）；
    - **云端文档版面与公式 OCR**：原生深度适配 **百度 PaddleOCR 官方异步作业 API**（`PaddleOCR-VL-1.8` / `PP-StructureV3` 全托管异步提交与结果回填）。
