@@ -1,0 +1,41 @@
+# Secrets & local env (NEVER commit!)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python & packaging artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+*.whl
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Local runtime DBs, caches & large test fixtures
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+.lock
+tests/fixtures/real_docs
+tests/fixtures/generated/
+tests/output/
+.omniloom_cache/
+
+# OS & IDE
+._*
+.DS_Store
+.vscode/
+.idea/
+*.swp
