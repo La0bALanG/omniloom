@@ -32,7 +32,7 @@ from omniloom.chunking import (
 )
 from omniloom.chunking.cli import main as cli_main
 
-DEFAULT_GOVERNED_ROOT = Path("/root/nas/omniloom_test_fixtures/governed_out")
+DEFAULT_GOVERNED_ROOT = Path(__file__).resolve().parents[1] / "fixtures" / "governed_out"
 
 
 def _get_governed_root() -> Path:

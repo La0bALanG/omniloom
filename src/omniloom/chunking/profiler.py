@@ -173,7 +173,7 @@ def get_builtin_recipe(name: str) -> ChunkingRecipe:  # 按名称获取内置配
     return BUILTIN_RECIPES[name].model_copy(deep=True)  # 返回独立深拷贝
 
 
-def list_builtin_recipes() -> list[dict[str, str]]:  # 列出全部内置配方目录供 CLI 与教学展示
+def list_builtin_recipes() -> list[dict[str, str]]:  # 列出全部内置配方目录供 CLI 与外部工具展示
     """返回所有内置生产配方的概要信息清单。"""
     return [  # 组装标准化配方概览列表
         {

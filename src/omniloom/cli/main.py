@@ -2,8 +2,8 @@
 
 设计说明：
 1. 提供全局诊断（`doctor`）、环境变量模板生成（`init-env`）、版本查看（`--version`）与全栈端到端流水线命令（`ingest` / `search` / `ask`）；
-2. 同时支持作为四大子 SDK CLI 的统一调度门面（`omniloom llm|vdb|govern|chunk ...`），
-   并与四个独立子命令（`omniloom-llm` / `omniloom-vdb` / `omniloom-govern` / `omniloom-chunk`）保持完全一致的调用体验。
+2. 同时支持作为五大子 SDK CLI 的统一调度门面（`omniloom llm|vdb|govern|chunk|retrieve ...`），
+   并与五个独立子命令（`omniloom-llm` / `omniloom-vdb` / `omniloom-govern` / `omniloom-chunk` / `omniloom-retrieve`）保持完全一致的调用体验。
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     for s in report["vector_stores"]:
         tag = "READY" if s["available"] else f'MISSING -> pip install "omniloom[{s["extra"]}]"'
         print(f"  - {s['engine']:<10} : {tag}")
-    print("\n独立子 SDK 命令行入口：omniloom-llm | omniloom-vdb | omniloom-govern | omniloom-chunk")
+    print("\n独立子 SDK 命令行入口：omniloom-llm | omniloom-vdb | omniloom-govern | omniloom-chunk | omniloom-retrieve")
     return 0
 
 
@@ -261,17 +261,18 @@ def build_parser() -> argparse.ArgumentParser:
         p_q.add_argument("--env-file", default=None, help="指定 .env 文件路径")
         p_q.add_argument("--json", action="store_true", help="JSON 输出")
 
-    # 仅在帮助里展示 4 个子 SDK 路由入口
+    # 仅在帮助里展示 5 个子 SDK 路由入口
     sub.add_parser("llm", help="转发至大模型高可用客户端子 CLI（等价 `omniloom-llm`）")
     sub.add_parser("vdb", help="转发至异构向量库子 CLI（等价 `omniloom-vdb`）")
     sub.add_parser("govern", help="转发至文档资产知识治理子 CLI（等价 `omniloom-govern`）")
     sub.add_parser("chunk", help="转发至智能文档切片子 CLI（等价 `omniloom-chunk`）")
+    sub.add_parser("retrieve", help="转发至多路检索/后检索精排/视觉多模态子 CLI（等价 `omniloom-retrieve`）")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
-    # 若首参数直接命中四大子 SDK 路由，透传全部剩余参数至对应独立子 CLI
+    # 若首参数直接命中五大子 SDK 路由，透传全部剩余参数至对应独立子 CLI
     if args_list:
         first, rest = args_list[0], args_list[1:]
         if first == "llm":
@@ -288,6 +289,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             return int(sub_main(rest))
         if first == "chunk":
             from omniloom.chunking.cli import main as sub_main
+
+            return int(sub_main(rest))
+        if first == "retrieve":
+            from omniloom.retrieval.cli import main as sub_main
 
             return int(sub_main(rest))
 

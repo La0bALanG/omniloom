@@ -10,7 +10,7 @@
       <br/><br/>
       <h3>
         <em>“做 RAG 工程做到今天，我环顾四周——</em><br/>
-        <em>能把</em> <kbd>高可用模型网关</kbd> · <kbd>七大异构向量库</kbd> · <kbd>16+ 怪物文档治理</kbd> · <kbd>16 种前沿切片策略</kbd><br/>
+        <em>能把</em> <kbd>高可用模型网关</kbd> · <kbd>七大异构向量库</kbd> · <kbd>16+ 怪物文档治理</kbd> · <kbd>16 种前沿切片策略</kbd> · <kbd>全栈混合与视觉原生检索</kbd><br/>
         <em>一次性锻成一把趁手兵器的，放眼开源圈竟然只有我自己。</em><br/>
         <em>既然江湖上没人造得出这把剑，那我就亲手铸完、开源出来——</em><br/>
         <em>让你们见识见识什么叫</em> 🔥 <b>降 维 打 击</b> 🔥<em>。”</em>
@@ -24,14 +24,14 @@
 
 **生产级 RAG 与 Agent 全栈基础设施 SDK · 一把梭哈从原始文档到溯源问答的全部脏活累活**
 
-高可用 OpenAI 兼容模型网关 · 七大异构向量库统一封装 · 16+ 格式文档知识治理 · 16 种多模态切片策略 · 5 个开箱即用 CLI
+高可用 OpenAI 兼容模型网关 · 七大异构向量库统一封装 · 16+ 格式文档知识治理 · 16 种多模态切片策略 · 全栈混合检索与视觉原生感知 · 6 个开箱即用 CLI
 
 [![PyPI version](https://img.shields.io/pypi/v/omniloom?label=PyPI&color=2563eb)](https://pypi.org/project/omniloom/)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-16a34a.svg)](./LICENSE)
 [![CI](https://github.com/La0bALanG/omniloom/actions/workflows/ci.yml/badge.svg)](https://github.com/La0bALanG/omniloom/actions/workflows/ci.yml)
 
-[痛点与杀手锏](#为什么-omniloom-能把常规-rag-脚手架按在地上摩擦) · [协议立场](#协议立场声明只认-openai-兼容协议坚决不兼容-anthropic) · [架构总览](#架构总览) · [极速上手](#极速上手) · [四大子 SDK 精讲](#四大子-sdk-硬核能力全景) · [五大 CLI](#五大命令行工具) · [开发手册](#完整开发文档)
+[痛点与杀手锏](#为什么-omniloom-能把常规-rag-脚手架按在地上摩擦) · [协议立场](#协议立场声明只认-openai-兼容协议坚决不兼容-anthropic) · [架构总览](#架构总览) · [极速上手](#极速上手) · [五大子 SDK 精讲](#五大子-sdk-硬核能力全景) · [六大 CLI](#六大命令行工具) · [开发手册](#完整开发文档)
 
 </div>
 
@@ -49,7 +49,8 @@
 | **痛点 2：向量库绑定死、过滤召回坍塌** | 换个向量库要重写建表/入库/过滤语法；FAISS/HNSW 带租户标签过滤时召回率断崖跌成 0；高维向量内存爆炸 | **`omniloom.stores` + `vectors`**：统一工厂一行切换 **7 大引擎**；跨引擎声明式 `MetadataFilter` 零 ACL 泄漏；**FAISS Filtered-ANN 过滤坍塌自适应防线**；SQ8（4×）与 1-bit BQ + 重打分（32× 热内存压缩） |
 | **痛点 3：企业真实文档全是“排版怪物”** | 双栏论文阅读顺序错乱、LaTeX 公式变成火星文、伪装扩展名/Office 锁文件打崩进程、480 MB 大 PPT 直接 OOM | **`omniloom.governance` 六阶段治理引擎**：二进制魔数安检 + **480.3 MB 怪物 PPT 6.15 秒零 OOM 流式脱脂 438 MB** + 16+ 格式统一收敛为同构 Markdown + `content_list.json`（含 PDF `bbox` 物理坐标）+ 可选云端 PaddleOCR-VL/VLM/LLM 精修 |
 | **痛点 4：盲切把知识切碎、选型全靠拍脑袋** | 代码块被拦腰截断、跨页长表丢失表头、图片与图注分家、参考文献霸占 Top-3、不同文档全用一套固定参数 | **`omniloom.chunking` 5 大家族 16 种切片策略**：`ir_rechunk` 双向坐标与参考文献隔离 + `hybrid_modal` **单文档五模态块级异构路由** + Layer 2 自动文档画像 + Layer 3 策略压测擂台 + **8 项自动化结构质检门禁** |
-| **痛点 5：API 与脚本运维两张皮** | 写个入库、体检、压测还得临时手搓一堆一次性脚本，团队协作极难复现 | **Python API 与 5 个 CLI 100% 对等**：5 行 `OmniLoomPipeline` 代码跑通全栈，随包自带 `omniloom` 总控及 `omniloom-llm` / `omniloom-vdb` / `omniloom-govern` / `omniloom-chunk` 四个独立子命令 |
+| **痛点 5：检索靠单路、精排不懂规则、域外乱编幻觉、多模态图注丢细节** | 单纯向量查不准型号黑话、脏切片离群尖峰打崩融合、新旧制度串台、域外问题硬答编造、离线静态图注漏掉右下角小字附注 | **`omniloom.retrieval`（全栈在线检索与视觉引擎）**：7+1 查询变换 + ApeRAG 自适应多路融合（RAGFlow 词权 / Qdrant 原生 DBSF / WeKnora MMR / 时效权威）+ **指令感知 Qwen3-Reranker / Reasoning Listwise / CRAG 实体锚定零幻觉拒答** + **Provence 护表剪枝 & 冲突隔离 `ContextAssembler`** + **Qwen3-VL / MUVERA / Light-ColPali Merging / ViDoRAG GMM / Thinking-with-Images 视觉工具箱** |
+| **痛点 6：API 与脚本运维两张皮** | 写个入库、体检、压测还得临时手搓一堆一次性脚本，团队协作极难复现 | **Python API 与 6 个 CLI 100% 对等**：5 行 `OmniLoomPipeline` 代码跑通全栈，随包自带 `omniloom` 总控及 `omniloom-llm` / `omniloom-vdb` / `omniloom-govern` / `omniloom-chunk` / `omniloom-retrieve` 五个独立子命令 |
 
 ---
 
@@ -92,11 +93,13 @@ flowchart TB
     Models -.->|"云端 OCR / VLM / LLM 净化（按需开启）"| Gov
     Models -.->|"Embedding（含 MRL） / 语义切分 / Contextual / 命题"| Chunk
     Chunk -->|"VectorRecord + 父块 / 视觉资产"| Stores["omniloom.stores & omniloom.vectors<br/>Qdrant · Milvus · Chroma · LanceDB · FAISS · Redis · NumPy<br/>Filtered-ANN 防护 + SQ8/1-bit BQ + SQLiteDocStore · omniloom-vdb"]
-    Stores -->|"标量预过滤 + Small-to-Big 父块回查"| QA["SiliconFlow Reranker 精排 + OpenAI 兼容 LLM 溯源问答"]
-    Models -.->|"Rerank / Chat"| QA
+    Stores -->|"标量预过滤 + Small-to-Big 父块回查"| Ret["omniloom.retrieval · omniloom-retrieve<br/>7+1 查询变换 · 多路自适应混合(DBSF/RRF/MMR/时效) · 指令精排 & Listwise<br/>CRAG 三态门控 · Provence 护表剪枝 · 冲突隔离 XML ContextAssembler<br/>Qwen3-VL / MUVERA / Light-ColPali Merging / ViDoRAG GMM / 视觉工具箱"]
+    Gov -.->|"全页 vision_index.json 直连视觉通道"| Ret
+    Models -.->|"Chat / Emb / VL-Emb / Instruction-Rerank / VLM"| Ret
     Master["OmniLoomPipeline & omniloom 总 CLI"] === Gov
     Master === Chunk
     Master === Stores
+    Master === Ret
     Master === Models
 ```
 
@@ -117,6 +120,7 @@ pip install "omniloom[gov]"                  # + 16+ 格式全量文档知识治
 pip install "omniloom[qdrant,faiss]"         # + 指定向量库（qdrant/milvus/chroma/lancedb/faiss/redis）
 pip install "omniloom[stores]"               # + 全部 7 套向量库驱动
 pip install "omniloom[ast,bm25]"             # + Tree-sitter AST 代码切分与中文 BM25
+pip install "omniloom[retrieval]"            # + 多路混合检索、后检索精排压缩与视觉原生多模态感知
 
 # 3. 全家桶一键安装（国内环境推荐附加清华镜像）
 pip install "omniloom[all]" -i https://pypi.tuna.tsinghua.edu.cn/simple
@@ -193,7 +197,7 @@ python examples/quickstart_e2e.py
 
 ---
 
-## 四大子 SDK 硬核能力全景
+## 五大子 SDK 硬核能力全景
 
 ### 1. `omniloom.models` — 面向高并发与异常洪峰的大模型高可用网关
 
@@ -263,29 +267,42 @@ with OmniModelClient() as client:
 
 ---
 
-## 五大命令行工具
+### 5. `omniloom.retrieval` — 全栈混合检索、后检索工程与视觉原生多模态感知
 
-安装包后即刻拥有 1 个总控命令 + 4 个独立子 SDK 命令行工具，全流程脚本化运行：
+真正决定线上问答准确率和幻觉底线的，是在线检索与后检索工程。`omniloom.retrieval` 将预检索变换、多路混合检索、后检索工程与视觉原生多模态感知四维生产架构合而为一，全部模型调用统一委托 `omniloom.models.OmniModelClient`：
+
+- **7+1 预检索查询变换（`QueryTransformer`）**：多轮指代消解、亚毫秒级 RAGFlow 词权与同义词扩展、Multi-Query 并发扇出、复合题拆解、Step-Back 上位抽象、**BRIGHT（ICLR 2025）** CoT 推理扩展、内置私域故障码防编造护栏的 **HyDE**，以及服务端硬 ACL 隔离的 **Self-Query**。
+- **ApeRAG 风格可插拔多路混合检索（`HybridRetrievalOrchestrator`）**：统一 `BaseRetriever` 协议无缝编排 `BM25Retriever`（标准 / RAGFlow 词性降权+自动注册词典）、`ExactIDRetriever`、`SparseLexicalRetriever`（SPLADE/BM42 风格）、`DenseRetriever`（SHA-256 原子磁盘缓存）、`SummaryRetriever`（文档级摘要）、`ColBERTLateInteractionRetriever`（懒加载 MaxSim）与 `QdrantNativeHybridRetriever`（单次 `Prefetch + Fusion.RRF / Fusion.DBSF + ACL Pre-Filter`）；内置 `500.0` 离群尖峰免疫融合校准、WeKnora MMR 去重、指数半衰期时间衰减 × 权威度治理与 Parent-Child 父块回溯。
+- **后检索全栈工程**：原生支持 `instruction` 业务规则的 **`InstructionReranker`**（`Qwen3-Reranker-8B` 零训练压低历史旧规）、**`ReasoningListwiseReranker`**（Rank1/ReasonRank 风格强制 JSON 可审计列表重排）、**`CRAGConfidenceGate`**（实体锚定三态门控实现域外无依据零幻觉拒答）、`<0.05ms` 零成本 `long_context_reorder`、**`ContextCompressor`**（Markdown 表格/代码块原子保护 + 否定守卫 + **Provence ICLR 2025** 风格交叉编码剪枝），以及先冲突隔离再 MMR 去重最后封装 `<evidence id="E#">` XML 锚点的 **`ContextAssembler`**。
+- **视觉原生多模态检索与主动感知**：无缝承接 `omniloom.governance` 产出的 `vision_index.json`，集成 `VisualNativeRetriever`（`Qwen3-VL-Embedding/Reranker` 零图注像素检索 + `image_tokens > 0` 熔断 + 双轨混合 RRF，并直接实现 `BaseRetriever` 可插入总控）、**Google `MuveraFDEEncoder`** + `QdrantMultiVectorStore`、**`Light-ColPali` 语义聚类 `TokenPatchPooler.semantic_token_merge`**、**`ViDoRAG` 双分量 `GMMDynamicTopKSelector`**，以及 **`Thinking-with-Images` `VisualPerceptionToolkit`**（自动测角纠偏 + 消彩噪保笔画水印漂白 + 局部裁剪）与 **`AgenticVisualQA`**（VRAG-RL 主动缩放与跨页多图联合推理）。
+
+---
+
+## 六大命令行工具
+
+安装包后即刻拥有 1 个总控命令 + 5 个独立子 SDK 命令行工具，全流程脚本化运行：
 
 ```bash
-# 全局总入口（体检、生成 .env、端到端入库/检索/问答，亦支持 omniloom llm|vdb|govern|chunk 透传）
+# 全局总入口（体检、生成 .env、端到端入库/检索/问答，亦支持 omniloom llm|vdb|govern|chunk|retrieve 透传）
 omniloom doctor
 omniloom init-env
 omniloom ingest ./raw_docs -w ./kb --engine qdrant --auto-profile
 omniloom ask "核心实验结论是什么？" -w ./kb --engine qdrant --rerank
 
-# 四个独立子 SDK 命令行工具
+# 五个独立子 SDK 命令行工具
 omniloom-llm chat "用三句话解释 Filtered-ANN 过滤坍塌" --stream
 omniloom-vdb bench --engines numpy,faiss,qdrant,milvus,chroma,lancedb --n 2000 --dim 128
 omniloom-govern dir ./raw_docs -o ./governed_out
 omniloom-chunk ingest ./governed_out --backend qdrant --db-dir ./kb --auto-profile
+omniloom-retrieve search "一线城市差旅住宿上限" --corpus ./corpus.json --mode adaptive --json
+omniloom-retrieve vision-search "Table 1 FID score" --index ./vision_out/vision_index.json --rerank --gmm --ask
 ```
 
 ---
 
 ## 真实复杂文档全量门禁实测成绩单
 
-拒绝只在 3 句话假文本上跑单测。OmniLoom 在发版前已使用真实硬核语料——多页双栏科研论文 PDF（`2006.11239v2.pdf` DDPM、`01_Attention注意力机制.pdf`、`2404.10830v2_dual_OpenAI_dual.pdf`）、复杂图文实验手册 DOCX、多工作表八天课程大纲 XLSX、**480.3 MB 超大内嵌音视频 PPTX** 以及 13 类全格式合成复杂夹具——完成全链路六阶段质量门禁验收：
+拒绝只在 3 句话假文本上跑单测。OmniLoom 在发版前已使用真实硬核语料——多页双栏科研论文 PDF（`2006.11239v2.pdf` DDPM、`01_Attention注意力机制.pdf`、`2404.10830v2_dual_OpenAI_dual.pdf`）、复杂图文实验手册 DOCX、多工作表复杂汇总表 XLSX、**480.3 MB 超大内嵌音视频 PPTX** 以及 13 类全格式合成复杂夹具——完成全链路六阶段质量门禁验收：
 
 | 验收模块 | 覆盖范围 | 实测结果 |
 | :--- | :--- | :--- |
@@ -293,20 +310,22 @@ omniloom-chunk ingest ./governed_out --backend qdrant --db-dir ./kb --auto-profi
 | `omniloom.stores` + `vectors` | 6 大本地持久化引擎全量 CRUD、标量预过滤 ACL 零泄漏、FAISS 坍塌防护、Redis 契约与 SQ8/BQ 量化 | **46/46 PASS（100% Recall@10）** |
 | `omniloom.governance` | 6 份真实复杂文档（含 480.3 MB PPTX 6.15s 流式脱脂）+ 13 类合成夹具 + 云端 PaddleOCR-VL/VLM | **19/19（100%）治理 PASS，产出 3,934 块** |
 | `omniloom.chunking` | 16 种切片策略全覆盖、真实治理资产直通入库、跨引擎检索与 8 项结构质检门禁 | **15/15 PASS（0 越界、0 断块）** |
-| `OmniLoomPipeline` + 5 CLI | 真实复杂 PDF/DOCX/XLSX → Qdrant / FAISS / Milvus Lite → Reranker 精排 → LLM 溯源问答 + CLI 子进程闭环 | **5/5 离线 + 4/4 全栈实时 PASS** |
+| `omniloom.retrieval` | 全栈检索与视觉多模态单测 + 真实 DDPM 科研论文 PDF / Qwen3-VL / 指令精排 / CRAG 拒答 / Provence / ContextAssembler 实时联调 | **8/8 离线 + 4/4 全栈实时 PASS** |
+| `OmniLoomPipeline` + 6 CLI | 真实复杂 PDF/DOCX/XLSX → Qdrant / FAISS / Milvus Lite → CRAG 门控 & ContextAssembler XML 溯源问答 + CLI 子进程闭环 | **全量 PASS** |
 
 ---
 
 ## 完整开发文档
 
-全部接口参数、异常体系、架构原理与五大 CLI 详解请查阅 [`doc/`](./doc/) 目录（共 6 册工程手册）：
+全部接口参数、异常体系、架构原理与六大 CLI 详解请查阅 [`doc/`](./doc/) 目录（共 7 册工程手册）：
 
 - [00 · 架构总览与快速上手指南](./doc/00_quickstart_and_architecture.md)
 - [01 · 大模型通用高可用 API SDK 手册（`omniloom.models` & `omniloom-llm`）](./doc/01_models_sdk.md)
 - [02 · 异构向量库统一封装与向量计算 SDK 手册（`omniloom.stores` / `vectors` & `omniloom-vdb`）](./doc/02_vector_stores_sdk.md)
 - [03 · 全格式文档资产知识治理 SDK 手册（`omniloom.governance` & `omniloom-govern`）](./doc/03_governance_sdk.md)
 - [04 · 多模态文档切片与入库 SDK 手册（`omniloom.chunking` & `omniloom-chunk`）](./doc/04_chunking_sdk.md)
-- [05 · 全栈编排管线与五大命令行工具大全（`OmniLoomPipeline` & `omniloom`）](./doc/05_pipeline_and_cli.md)
+- [05 · 全栈编排管线与六大命令行工具大全（`OmniLoomPipeline` & `omniloom`）](./doc/05_pipeline_and_cli.md)
+- [06 · 混合检索、后检索工程与视觉原生多模态 SDK 手册（`omniloom.retrieval` & `omniloom-retrieve`）](./doc/06_retrieval_and_multimodal_sdk.md)
 
 ---
 

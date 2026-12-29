@@ -1,6 +1,6 @@
 """零外部依赖的持久化 SQLiteDocStore（父块原文回查 + 文档级幂等台账 + 视觉资产关联）。
 
-设计要点（继承并加固自 57 号持久化存储架构）：
+设计要点（高并发事务持久化存储架构）：
 1. 仅依赖 Python 标准库 `sqlite3`，开启 WAL 模式与 `busy_timeout`，支持高并发读与事务级原子写。
 2. 零耦合适配：既接受普通字典 `dict[str, Any]`，也直接兼容具备 `model_dump()` / `to_dict()` /
    `chunk_id` 属性的切片对象（供 `omniloom.chunking` 与 `omniloom.pipeline` 无缝复用）。

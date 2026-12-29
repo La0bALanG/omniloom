@@ -1364,7 +1364,7 @@ class PPTXVisualVLParser(BaseDocumentParser):  # 商业一线路线 B：LibreOff
         output_root: Path,  # 治理输出根目录
         vlm_describer: Callable[[bytes, str], str] | None = None,  # 可选 VLM 视觉理解回调（deepseek-flash）
         max_vlm_calls_per_doc: int = 36,  # 单份 PPT 的 VLM 预算上限
-        enable_vision_index: bool = False,  # 是否同步导出全页幻灯片视觉 PNG 索引（对接 58 号多模态 RAG）
+        enable_vision_index: bool = False,  # 是否同步导出全页幻灯片视觉 PNG 索引（供视觉原生多模态检索直接消费）
         vision_index_max_pages: int = 100,  # 视觉索引最大导出页数
         lease: Any | None = None,  # 可选 P2 单文档超时租约
         **_: Any,  # 兼容透传其他扩展参数
@@ -1399,7 +1399,7 @@ class PPTXVisualVLParser(BaseDocumentParser):  # 商业一线路线 B：LibreOff
                     lease.check_timeout("pptx_libreoffice_render")
                 rendered_pdf, nowrap_fixed = _render_pptx_to_pdf_via_libreoffice(safe_pptx_path, tmp_dir)
 
-            # 可选三轨扩展：趁渲染好的高保真 PDF 仍在临时目录，直接同步导出全页幻灯片视觉 PNG（供 58 号多模态 RAG 使用！）
+            # 可选三轨扩展：趁渲染好的高保真 PDF 仍在临时目录，直接同步导出全页幻灯片视觉 PNG（供视觉原生多模态检索直接消费）
             if enable_vision_index:  # 开启视觉索引时导出全页幻灯片 PNG
                 v_info = export_vision_index_pages(rendered_pdf, output_root, dpi=120, max_pages=vision_index_max_pages)  # 导出逐页视觉图与清单
                 vision_manifest_rel = str(v_info.get("manifest_rel_path", ""))  # 记录清单相对路径

@@ -30,8 +30,8 @@ from omniloom.models import AsyncOmniModelClient, OmniModelClient, cosine_simila
 pytestmark = pytest.mark.live
 
 _DEFAULT_LIVE_ENV_CANDIDATES = (
-    Path("/root/涨薪班课程文档/阶段三/配套脚本/53/.env"),
     Path.cwd() / ".env",
+    Path(__file__).resolve().parents[2] / ".env",
 )
 
 

@@ -20,6 +20,7 @@ import base64
 import io
 import mimetypes
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -54,17 +55,18 @@ def detect_image_mime(raw: bytes, fallback: str = "image/png") -> str:
 
 
 def encode_image_to_data_uri(
-    image: str | Path | bytes,
+    image: Any,
     *,
     max_side: int | None = None,
     require_pillow_for_resize: bool = False,
 ) -> str:
-    """将本地图片路径、原始字节流或公网 URL 规整为 OpenAI/SiliconFlow 兼容的图像 URI。
+    """将本地图片路径、原始字节流、内存 PIL Image 或公网 URL 规整为 OpenAI/SiliconFlow 兼容的图像 URI。
 
     支持：
     - 公网 ``http://`` / ``https://`` URL 或已有 ``data:`` URI：直接原样返回；
     - 本地文件路径（``str`` / ``Path``）：读取字节并按后缀或魔数识别 MIME；
     - 原始图像 ``bytes``：按魔数识别 MIME；
+    - 内存中的 ``PIL.Image.Image`` 对象：自动转 RGB 并编码为无损 PNG（零磁盘 IO）；
     - 当指定 ``max_side`` 时，若已安装 Pillow（``omniloom[gov]``），自动等比缩放长边至不超过 ``max_side``。
     """
     if isinstance(image, str):
@@ -86,6 +88,13 @@ def encode_image_to_data_uri(
     elif isinstance(image, (bytes, bytearray)):
         raw_bytes = bytes(image)
         mime = detect_image_mime(raw_bytes)
+    elif hasattr(image, "save") and hasattr(image, "convert") and hasattr(image, "size"):
+        # 鸭子类型兼容 PIL.Image.Image，避免强依赖 Pillow
+        rgb_img = image.convert("RGB")
+        buf = io.BytesIO()
+        rgb_img.save(buf, format="PNG")
+        raw_bytes = buf.getvalue()
+        mime = "image/png"
     else:
         raise InvalidRequestError(f"不支持的图像输入类型：{type(image).__name__}")
 
@@ -406,8 +415,9 @@ class SiliconFlowAdapter:
         top_n: int = 5,
         model: str | None = None,
         return_documents: bool = True,
+        instruction: str | None = None,
     ) -> list[RerankItem]:
-        """同步调用硅基流动 ``/v1/rerank`` 对候选文档进行交叉编码精排。"""
+        """同步调用硅基流动 ``/v1/rerank`` 对候选文档进行交叉编码精排（支持原生 ``instruction`` 业务规则指令）。"""
         if not documents:
             return []
         if self._sync_transport is None:
@@ -423,6 +433,8 @@ class SiliconFlowAdapter:
             "top_n": min(max(int(top_n), 1), len(documents)),
             "return_documents": False,
         }
+        if instruction and instruction.strip():
+            payload["instruction"] = instruction.strip()
 
         t0 = self._clock.monotonic()
         body, resp_headers = self._run_sync(
@@ -455,8 +467,9 @@ class SiliconFlowAdapter:
         top_n: int = 5,
         model: str | None = None,
         return_documents: bool = True,
+        instruction: str | None = None,
     ) -> list[RerankItem]:
-        """异步调用硅基流动 ``/v1/rerank`` 对候选文档执行交叉编码精排。"""
+        """异步调用硅基流动 ``/v1/rerank`` 对候选文档执行交叉编码精排（支持原生 ``instruction`` 业务规则指令）。"""
         if not documents:
             return []
         if self._async_transport is None:
@@ -472,6 +485,8 @@ class SiliconFlowAdapter:
             "top_n": min(max(int(top_n), 1), len(documents)),
             "return_documents": False,
         }
+        if instruction and instruction.strip():
+            payload["instruction"] = instruction.strip()
 
         t0 = self._clock.monotonic()
         body, resp_headers = await self._run_async(
@@ -496,11 +511,77 @@ class SiliconFlowAdapter:
         )
         return self._parse_rerank_items(body, documents, return_documents=return_documents)
 
-    # ==================== 3. 多模态 VL 图像嵌入与视觉精排（含 image_tokens > 0 熔断校验） ====================
+    # ==================== 3. 多模态 VL 图像/跨模态文本嵌入与视觉精排（含 image_tokens > 0 熔断校验） ====================
+
+    def embed_vl_texts(
+        self,
+        texts: Sequence[str],
+        *,
+        model: str = DEFAULT_VL_EMBEDDING_MODEL,
+        dimensions: int | None = 512,
+        normalize: bool = True,
+        instruction: str | None = None,
+        max_workers: int = 4,
+    ) -> np.ndarray:
+        """调用硅基流动多模态 VL 模型（如 ``Qwen/Qwen3-VL-Embedding-8B``）编码文本进入图文共享向量空间。
+
+        生产防坑：采用 ``[{"text": ...}]`` 单元素载荷 + 受控线程并发保序，规避服务端大批量多模态文本请求乱序缺陷。
+        """
+        if not texts:
+            return np.zeros((0, int(dimensions or 0)), dtype=np.float32)
+        if self._sync_transport is None:
+            raise RuntimeError("SiliconFlowAdapter 未注入同步传输层 SyncHTTPTransport")
+
+        headers = self._headers()
+        url = _join_siliconflow_url(self._config.siliconflow_base_url, "embeddings")
+
+        def _encode_one(raw_text: str) -> tuple[list[float], int, float, str | None, str]:
+            final_text = f"Instruct: {instruction.strip()}\nQuery: {raw_text}" if (instruction and instruction.strip()) else str(raw_text)
+            payload: dict[str, Any] = {
+                "model": model,
+                "input": [{"text": final_text}],
+            }
+            if dimensions is not None:
+                payload["dimensions"] = int(dimensions)
+            t0 = self._clock.monotonic()
+            body, resp_headers = self._run_sync(
+                lambda p=payload: self._sync_transport.request_json(  # type: ignore[union-attr]
+                    "POST",
+                    url,
+                    headers=headers,
+                    json_body=p,
+                    timeout=self._config.timeout,
+                    provider="siliconflow",
+                )
+            )
+            latency_ms = (self._clock.monotonic() - t0) * 1000.0
+            vecs, total_tok, _ = self._parse_embedding_batch(body, 1)
+            return vecs[0], total_tok, latency_ms, extract_request_id(resp_headers), str(body.get("model") or model)
+
+        workers = max(1, min(int(max_workers), len(texts)))
+        if workers == 1:
+            results = [_encode_one(t) for t in texts]
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                results = list(pool.map(_encode_one, texts))
+
+        all_vectors: list[list[float]] = []
+        for vec, total_tok, latency_ms, req_id, actual_model in results:
+            all_vectors.append(vec)
+            self._record_usage(
+                call_type="vl_embedding",
+                model=actual_model,
+                embedding_tokens=total_tok,
+                latency_ms=latency_ms,
+                request_id=req_id,
+            )
+
+        matrix = np.asarray(all_vectors, dtype=np.float64)
+        return l2_normalize_rows(matrix, dtype=np.float32) if normalize else matrix.astype(np.float32)
 
     def embed_images(
         self,
-        images: Sequence[str | Path | bytes],
+        images: Sequence[Any],
         *,
         model: str = DEFAULT_VL_EMBEDDING_MODEL,
         dimensions: int | None = None,
@@ -576,12 +657,13 @@ class SiliconFlowAdapter:
     def rerank_images(
         self,
         query: str,
-        images: Sequence[str | Path | bytes],
+        images: Sequence[Any],
         *,
         model: str = DEFAULT_VL_RERANKER_MODEL,
         top_n: int | None = None,
         max_side: int | None = 1280,
         verify_image_tokens: bool = True,
+        instruction: str | None = None,
     ) -> list[RerankItem]:
         """调用硅基流动多模态 VL 视觉精排（如 ``Qwen/Qwen3-VL-Reranker-8B``），内置 ``image_tokens > 0`` 熔断校验。"""
         if not images:
@@ -598,6 +680,8 @@ class SiliconFlowAdapter:
             "documents": doc_items,
             "top_n": min(max(int(top_n or len(images)), 1), len(images)),
         }
+        if instruction and instruction.strip():
+            payload["instruction"] = instruction.strip()
 
         t0 = self._clock.monotonic()
         body, resp_headers = self._run_sync(

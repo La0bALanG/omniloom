@@ -846,9 +846,29 @@ class OmniModelClient:
             instruction=instruction,
         )
 
+    def embed_vl_texts(
+        self,
+        texts: Sequence[str],
+        *,
+        model: str = DEFAULT_VL_EMBEDDING_MODEL,
+        dimensions: int | None = 512,
+        normalize: bool = True,
+        instruction: str | None = None,
+        max_workers: int = 4,
+    ) -> np.ndarray:
+        """调用硅基流动多模态 VL 模型（如 ``Qwen/Qwen3-VL-Embedding-8B``）编码文本至图文共享空间。"""
+        return self.siliconflow.embed_vl_texts(
+            texts,
+            model=model,
+            dimensions=dimensions,
+            normalize=normalize,
+            instruction=instruction,
+            max_workers=max_workers,
+        )
+
     def embed_images(
         self,
-        images: Sequence[str | Path | bytes],
+        images: Sequence[Any],
         *,
         model: str = DEFAULT_VL_EMBEDDING_MODEL,
         dimensions: int | None = None,
@@ -857,7 +877,7 @@ class OmniModelClient:
         max_side: int | None = 1280,
         verify_image_tokens: bool = True,
     ) -> tuple[np.ndarray, list[int]]:
-        """调用硅基流动原生多模态 VL 图像嵌入（内置 ``image_tokens > 0`` 熔断校验）。"""
+        """调用硅基流动原生多模态 VL 图像嵌入（内置 ``image_tokens > 0`` 熔断校验，支持路径/bytes/PIL Image）。"""
         return self.siliconflow.embed_images(
             images,
             model=model,
@@ -876,27 +896,30 @@ class OmniModelClient:
         top_n: int = 5,
         model: str | None = None,
         return_documents: bool = True,
+        instruction: str | None = None,
     ) -> list[RerankItem]:
-        """调用硅基流动 ``/v1/rerank`` 对候选文档列表执行交叉编码精排。"""
+        """调用硅基流动 ``/v1/rerank`` 对候选文档列表执行交叉编码精排（支持原生业务规则 ``instruction``）。"""
         return self.siliconflow.rerank(
             query,
             documents,
             top_n=top_n,
             model=model,
             return_documents=return_documents,
+            instruction=instruction,
         )
 
     def rerank_images(
         self,
         query: str,
-        images: Sequence[str | Path | bytes],
+        images: Sequence[Any],
         *,
         model: str = DEFAULT_VL_RERANKER_MODEL,
         top_n: int | None = None,
         max_side: int | None = 1280,
         verify_image_tokens: bool = True,
+        instruction: str | None = None,
     ) -> list[RerankItem]:
-        """调用硅基流动原生多模态 VL 视觉精排（内置 ``image_tokens > 0`` 熔断校验）。"""
+        """调用硅基流动原生多模态 VL 视觉精排（内置 ``image_tokens > 0`` 熔断校验，支持 ``instruction``）。"""
         return self.siliconflow.rerank_images(
             query,
             images,
@@ -904,6 +927,7 @@ class OmniModelClient:
             top_n=top_n,
             max_side=max_side,
             verify_image_tokens=verify_image_tokens,
+            instruction=instruction,
         )
 
     # ==================== 3. 百度 PaddleOCR 官方异步解析接口 ====================

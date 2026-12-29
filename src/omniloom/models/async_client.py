@@ -562,14 +562,16 @@ class AsyncOmniModelClient:
         top_n: int = 5,
         model: str | None = None,
         return_documents: bool = True,
+        instruction: str | None = None,
     ) -> list[RerankItem]:
-        """异步调用硅基流动交叉精排接口。"""
+        """异步调用硅基流动交叉精排接口（支持原生业务规则 ``instruction``）。"""
         return await self.siliconflow.arerank(
             query,
             documents,
             top_n=top_n,
             model=model,
             return_documents=return_documents,
+            instruction=instruction,
         )
 
     async def abatch_chat(

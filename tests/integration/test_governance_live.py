@@ -2,10 +2,10 @@
 
 测试覆盖：
 1. `test_real_docs_and_synthetic_full_offline_governance`（`@pytest.mark.slow`）：
-   - 面向 `tests/fixtures/real_docs/` 中的全部真实复杂文档（3 篇顶会/教学长 PDF、图文混排 DOCX、课程大纲 XLSX、480MB 超大 PPTX）
+   - 面向 `tests/fixtures/real_docs/` 中的全部真实复杂文档（3 篇顶会长 PDF、图文混排 DOCX、多工作表汇总 XLSX、480MB 超大 PPTX）
      以及 `build_complex_fixtures` 生成的全套多格式合成复杂样张，执行离线端到端治理；
-   - 同步为 PDF 导出全页视觉索引 `vision_index.json`，并将全部治理资产输出至 `/root/nas/omniloom_test_fixtures/governed_out/`
-     （无共享盘时自动退回 pytest `tmp_path`），供下游文档切分 SDK 直接消费；
+   - 同步为 PDF 导出全页视觉索引 `vision_index.json`，并将全部治理资产输出至 `OMNILOOM_GOVERNED_OUT_DIR` 指定目录
+     （未配置时自动退回 pytest `tmp_path`），供下游文档切分 SDK 直接消费；
    - 验证针对 480MB 嵌入视频 PPTX 的内存安全保护与 `max_pages` 截断生效，并确保全部治理资产质量门禁 100% PASS。
 2. `test_real_pdf_cloud_live_governance`（`@pytest.mark.slow` + `@pytest.mark.live`）：
    - 当配置了 `.env`（或环境变量 `OMNILOOM_LIVE_ENV_FILE`）且 `omniloom.models.OmniModelClient` 可用时，
@@ -38,7 +38,7 @@ _SPEC.loader.exec_module(_FIXTURE_MOD)
 build_complex_fixtures = _FIXTURE_MOD.build_complex_fixtures
 
 REAL_DOCS_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "real_docs"
-DEFAULT_GOVERNED_OUT = Path("/root/nas/omniloom_test_fixtures/governed_out")
+DEFAULT_GOVERNED_OUT = Path(__file__).resolve().parents[1] / "fixtures" / "governed_out"
 
 
 def _resolve_governed_out_dir(tmp_path: Path) -> Path:

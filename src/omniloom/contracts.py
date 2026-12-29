@@ -171,6 +171,7 @@ class ModelClientProtocol(Protocol):
         top_n: int = 5,
         model: str | None = None,
         return_documents: bool = True,
+        instruction: str | None = None,
     ) -> list[RerankItem]: ...
 
     def parse_with_paddle_ocr(

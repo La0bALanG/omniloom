@@ -15,7 +15,7 @@ from typing import Any  # 通用扩展字典类型标注
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field  # 使用 Pydantic v2 保障生产级强类型校验与字段别名映射
 
 
-class ContentBlock(BaseModel):  # 定义对齐 OmniLoom Governance governance_kit 与 MinerU V2 的结构化内容块 IR
+class ContentBlock(BaseModel):  # 定义对齐 OmniLoom Governance content_list.json 与 MinerU V2 的结构化内容块 IR
     """对齐 OmniLoom Governance content_list.json 与 MinerU V2 的统一结构化内容块中间表示（IR）。"""
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")  # 允许按字段名或别名反序列化，并忽略未知冗余键

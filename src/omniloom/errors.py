@@ -1,4 +1,4 @@
-"""OmniLoom 统一异常层级体系（融合阶段一 23 号高可用异常分类 + 阶段三向量库/治理/切片异常）。
+"""OmniLoom 统一异常层级体系（高可用模型网关、异构向量库、知识治理、文档切片与检索多模态全栈异常）。
 
 设计原则：
 1. 所有 SDK 异常均继承自 OmniLoomError，携带结构化字段（code / status_code / retryable / provider / request_id）。
@@ -80,7 +80,7 @@ class OptionalDependencyError(OmniLoomError):
         self.extra = extra
 
 
-# ==================== 1. 大模型通用 API 异常层级（对齐第 23 讲高可用规范） ====================
+# ==================== 1. 大模型通用 API 异常层级（生产级高可用分类） ====================
 
 
 class ModelAPIError(OmniLoomError):

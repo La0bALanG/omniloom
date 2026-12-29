@@ -1,9 +1,9 @@
 """OmniLoom 统一配置系统与安全密钥封装（SecretStr + 自动 .env 加载 + 开发者缺省引导）。
 
 关键设计：
-1. SecretStr（借鉴第 23 讲）：打印、repr、日志序列化永远脱敏（如 `sk-a***9f`），
+1. SecretStr 密钥保护：打印、repr、日志序列化永远脱敏（如 `sk-a***9f`），
    仅在显式调用 `.get_secret_value()` 时返回明文，杜绝日志泄露 API Key。
-2. 严禁硬编码任何真实密钥或私有课程路径：SDK 默认仅从当前工作目录（及显式传入的 env_file）加载 `.env`，
+2. 严禁硬编码任何真实密钥或私有本地路径：SDK 默认仅从当前工作目录（及显式传入的 env_file）加载 `.env`，
    且 `override=False` 保证容器/CI 注入的系统环境变量拥有最高优先级。
 3. 当开发者尚未创建 `.env` 或缺少对应服务密钥时，抛出含精准中文+英文配置模板的 ConfigurationError。
 """

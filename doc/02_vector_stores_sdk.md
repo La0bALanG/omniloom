@@ -320,7 +320,7 @@ with FaissVectorStore(
     print("本次路由策略：", store.last_search_info)
     # 输出示例：{'route': 'adaptive_exact_fallback', 'selectivity': 0.005, 'allowed_count': 25, ...}
 
-    # 压测或教学复现：单次查询可显式关闭自适应路由，强制走 HNSW 图内预过滤做对照
+    # 压测或消融对照复现：单次查询可显式关闭自适应路由，强制走 HNSW 图内预过滤做对照
     hits_no_route = store.search(query_vec, top_k=10, filters={"tenant_id": 7}, adaptive_routing=False)
     print("关闭路由后策略：", store.last_search_info["route"])  # 'ann_prefilter'
 

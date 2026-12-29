@@ -8,6 +8,7 @@
 #   pip install omniloom                  # 核心（高可用模型客户端 + NumPy 向量库 + 基础切分）
 #   pip install "omniloom[gov]"           # + 16+ 格式全量知识治理
 #   pip install "omniloom[qdrant,faiss]"  # + 指定生产向量库引擎
+#   pip install "omniloom[retrieval]"     # + 多路混合检索、精排压缩与视觉原生多模态感知
 #   pip install "omniloom[all]"           # 全量全家桶
 # ==============================================================================
 

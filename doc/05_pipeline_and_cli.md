@@ -1,6 +1,6 @@
 # 全栈编排管线（`OmniLoomPipeline`）与命令行工具大全
 
-本文档完整说明 OmniLoom 顶层全栈编排门面 `OmniLoomPipeline` 的 Python API，以及随包安装的 **5 个命令行入口**（1 个总入口 + 4 个子 SDK 独立 CLI）的完整参数与实操示例。
+本文档完整说明 OmniLoom 顶层全栈编排门面 `OmniLoomPipeline` 的 Python API，以及随包安装的 **6 个命令行入口**（1 个总入口 + 5 个子 SDK 独立 CLI）的完整参数与实操示例。
 
 ---
 
@@ -57,34 +57,41 @@ from omniloom import OmniLoomPipeline
 #### `ingest_directory(input_dir, *, strategy="ir_rechunk", recipe=None, auto_profile=True, max_tokens=380, reference_mode="isolate", labels=None, strategy_kwargs=None, **govern_kwargs) -> list[PipelineIngestResult]`
 递归扫描整个目录下的全部异构文档，自动拦截 Office 临时锁文件、识别伪装扩展名、按 SHA256 + SimHash 去重后批量治理并幂等入库。
 
-#### `search(query, *, top_k=5, filters=None, doc_id=None, exclude_roles=("reference", "toc"), rerank=False, rerank_candidates=15) -> list[SearchHit]`
+#### `search(query, *, top_k=5, filters=None, doc_id=None, exclude_roles=("reference", "toc"), rerank=False, rerank_candidates=15, rerank_instruction=None) -> list[SearchHit]`
 执行语义检索：
 - 默认剔除 `reference`（参考文献）与 `toc`（目录）噪音切片；
 - 支持 `filters` 多标签精确匹配与 `doc_id` 单文档限定；
-- `rerank=True` 时先召回 `max(top_k, rerank_candidates)` 条候选，再调用硅基流动 `Qwen3-Reranker-8B` 交叉编码精排；
+- `rerank=True` 时先召回 `max(top_k, rerank_candidates)` 条候选，再调用硅基流动 `Qwen3-Reranker-8B` 交叉编码精排（支持传入 `rerank_instruction` 业务规则指令）；
 - 命中小块/子块时自动回查 `SQLiteDocStore` 恢复完整父块上下文（`generation_text`），并携带 `page_num`、`section_path`、`pdf_source_map` 等完整溯源字段。
 
-#### `ask(question, *, top_k=5, filters=None, doc_id=None, rerank=False, system_prompt=None, temperature=0.0, max_tokens=1024, enable_thinking=False) -> RAGAnswer`
-在 `search()` 基础上自动拼装带证据编号、文件名、页码与章节路径的上下文，调用 OpenAI 兼容 LLM 生成严格基于证据的溯源回答。返回 `RAGAnswer`（含 `answer`、`hits`、`model`、`latency_ms`、`prompt_tokens`、`completion_tokens`、`cache_hit_tokens`、`reranked`）。
+#### `ask(question, *, top_k=5, filters=None, doc_id=None, rerank=False, rerank_instruction=None, use_crag_gate=False, assemble_context=False, max_context_tokens=1200, mmr_lambda=0.65, system_prompt=None, temperature=0.0, max_tokens=1024, enable_thinking=False) -> RAGAnswer`
+在 `search()` 基础上支持一键挂载生产级后检索防线：
+- `use_crag_gate=True`：启用 `CRAGConfidenceGate` 实体锚定三态门控，域外无依据问题直接触发零生成成本安全拒答（`ans.refused=True, ans.crag_state="incorrect"`）；
+- `assemble_context=True`：启用 `ContextAssembler` 执行跨版本冲突自动隔离、WeKnora MMR 去重、首尾锚定重排与 `<evidence id="E#">` 引用锚点 XML 封装；
+- 返回 `RAGAnswer`（含 `answer`、`hits`、`model`、`latency_ms`、`prompt_tokens`、`completion_tokens`、`cache_hit_tokens`、`reranked`、`crag_state`、`refused`、`conflicts_detected`）。
+
+#### `vision_ask(question, *, vision_index_path=None, top_k=3, rerank=True, use_gmm=True) -> VisualAnswerResult`
+自动发现工作空间中治理产出的 `vision_index.json`（或指定路径），经由 `VisualNativeRetriever`（`Qwen3-VL-Embedding/Reranker`）+ `ViDoRAG` 双分量 GMM 动态选页 → `AgenticVisualQA` 原图精读并输出答案。
 
 #### `status() -> dict[str, Any]`
 返回当前工作空间路径、向量引擎、已入库文档数、总向量条数及全部文档明细台账。
 
 ---
 
-## 2. 五大命令行工具体系
+## 2. 六大命令行工具体系
 
-安装 `omniloom` 后，系统自动注册 **5 个独立可执行命令**，满足「全栈一键编排」与「各子 SDK 独立脚本化调用」两类场景：
+安装 `omniloom` 后，系统自动注册 **6 个独立可执行命令**，满足「全栈一键编排」与「各子 SDK 独立脚本化调用」两类场景：
 
 | 命令 | 对应子模块 | 定位与常用场景 |
 | :--- | :--- | :--- |
-| `omniloom` | `omniloom.cli.main` | 全局体检、`.env` 生成、端到端 `ingest`/`search`/`ask`，并可作为 `llm`/`vdb`/`govern`/`chunk` 统一转发门面 |
+| `omniloom` | `omniloom.cli.main` | 全局体检、`.env` 生成、端到端 `ingest`/`search`/`ask`，并可作为 `llm`/`vdb`/`govern`/`chunk`/`retrieve` 统一转发门面 |
 | `omniloom-llm` | `omniloom.models.cli` | 独立大模型/视觉/Embedding/Reranker/OCR 命令行工具 |
 | `omniloom-vdb` | `omniloom.stores.cli` | 独立多向量库建表、入库、过滤检索、统计与基准压测工具 |
 | `omniloom-govern` | `omniloom.governance.cli` | 独立全格式文档治理、魔数探测、门禁审计与格式探测工具 |
 | `omniloom-chunk` | `omniloom.chunking.cli` | 独立 16 策略切片、文档画像、策略压测、入库与检索工具 |
+| `omniloom-retrieve` | `omniloom.retrieval.cli` | 独立查询变换、多路混合检索、指令精排/CRAG、压缩组装与视觉原生多模态工具 |
 
-> 提示：`omniloom llm ...`、`omniloom vdb ...`、`omniloom govern ...`、`omniloom chunk ...` 与直接执行 `omniloom-llm ...`、`omniloom-vdb ...`、`omniloom-govern ...`、`omniloom-chunk ...` 参数完全一致。
+> 提示：`omniloom llm|vdb|govern|chunk|retrieve ...` 与直接执行 `omniloom-llm|vdb|govern|chunk|retrieve ...` 参数完全一致。
 
 ---
 
@@ -108,7 +115,7 @@ omniloom ingest ./docs/ --workspace ./my_kb --engine qdrant --auto-profile
 omniloom search "DDPM 简化的训练目标是什么" -w ./my_kb --engine qdrant --rerank --top-k 5
 
 # 端到端 RAG 溯源问答
-omniloom ask "汇总这份课程大纲的核心实战模块" -w ./my_kb --engine qdrant --rerank
+omniloom ask "汇总这份技术文档的核心架构与实测结论" -w ./my_kb --engine qdrant --rerank
 ```
 
 ### 3.2 大模型客户端 CLI：`omniloom-llm`
@@ -155,4 +162,17 @@ omniloom-chunk chunk ./governed_out/paper.md --strategy ir_rechunk --max-tokens 
 omniloom-chunk ingest ./governed_out/paper.md --backend faiss --db-dir ./kb --auto-profile
 omniloom-chunk search "缩放点积公式" --backend faiss --db-dir ./kb --top-k 5
 omniloom-chunk status --backend faiss --db-dir ./kb
+```
+
+### 3.6 混合检索、后检索与视觉多模态 CLI：`omniloom-retrieve`
+
+```bash
+omniloom-retrieve transform "机台掉频怎么处理" --mode lexical --json
+omniloom-retrieve search "一线城市差旅住宿上限" --corpus ./corpus.json --mode adaptive --json
+omniloom-retrieve rerank "差旅住宿上限" --docs ./candidates.json --instruction "优先 2025 现行制度" --listwise
+omniloom-retrieve rerank "CEO 买游艇报销编号" --docs ./candidates.json --crag --json
+omniloom-retrieve assemble "差旅与预算汇总" --docs ./candidates.json --budget 620 --json
+omniloom-retrieve vision-index ./paper.pdf -o ./vision_out --dpi 150
+omniloom-retrieve vision-search "Table 1 FID score" --index ./vision_out/vision_index.json --rerank --gmm --ask
+omniloom-retrieve vision-tool ./skewed_scan.png -o ./fixed_out --deskew --enhance
 ```

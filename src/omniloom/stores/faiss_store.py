@@ -7,7 +7,7 @@
    - 在近似图/倒排索引（HNSW / IVF）上执行标量过滤检索时，先精确计算白名单选择率 `selectivity`；
    - 当 `selectivity < fallback_selectivity_threshold`（默认 `0.05`）时，自动降级为 Filtered Flat 精确子集扫描，
      彻底规避 HNSW 图断连造成的空结果与召回雪崩，实现 100% Recall@K 且延迟反降！
-   - 可在 `search(..., adaptive_routing=False)` 显式关闭，以便压测或教学对比复现过滤坍塌现象。
+   - 可在 `search(..., adaptive_routing=False)` 显式关闭，以便压测或消融对比复现过滤坍塌现象。
 3. 生产级生命周期治理：支持任意业务字符串 ID、增量幂等 upsert、逻辑墓碑删除与 `compact()` 物理压缩、
    以及 `index.faiss + vectors.npy + meta.sqlite` 全套本地持久化与冷重启恢复。
 """

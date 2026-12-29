@@ -1,4 +1,4 @@
-"""OmniLoom 端到端全栈 RAG 编排管线（融合 53/54/55/56/57 四大子 SDK）。
+"""OmniLoom 端到端全栈 RAG 编排管线（融合五大核心子 SDK）。
 
 一键打通生产级全链路：
   原始异构文档（PDF/DOCX/PPTX/XLSX/HTML/XML/MD/CSV/TXT/Image 等 16+ 格式）
@@ -55,6 +55,9 @@ class RAGAnswer:
     completion_tokens: int = 0
     cache_hit_tokens: int = 0
     reranked: bool = False
+    crag_state: str | None = None
+    refused: bool = False
+    conflicts_detected: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _filter_strategy_kwargs(strategy: str, candidate_kwargs: dict[str, Any]) -> dict[str, Any]:
@@ -334,8 +337,9 @@ class OmniLoomPipeline:
         exclude_roles: Sequence[str] = ("reference", "toc"),
         rerank: bool = False,
         rerank_candidates: int = 15,
+        rerank_instruction: str | None = None,
     ) -> list[SearchHit]:
-        """语义检索 + 可选硅基流动 Reranker 交叉精排，自动回查父块并保留章节与页码溯源。"""
+        """语义检索 + 可选硅基流动指令感知 Reranker 交叉精排，自动回查父块并保留章节与页码溯源。"""
         fetch_k = max(top_k, rerank_candidates) if rerank else top_k
         hits = self._ingestion.search(
             query=query,
@@ -354,6 +358,7 @@ class OmniLoomPipeline:
             documents=docs,
             top_n=min(top_k, len(docs)),
             return_documents=False,
+            instruction=rerank_instruction,
         )
         reordered: list[SearchHit] = []
         for rank_idx, item in enumerate(ranked, start=1):
@@ -369,18 +374,26 @@ class OmniLoomPipeline:
         filters: dict[str, str] | None = None,
         doc_id: str | None = None,
         rerank: bool = False,
+        rerank_instruction: str | None = None,
+        use_crag_gate: bool = False,
+        crag_high_threshold: float = 0.60,
+        crag_low_threshold: float = 0.15,
+        assemble_context: bool = False,
+        max_context_tokens: int = 1200,
+        mmr_lambda: float = 0.65,
         system_prompt: str | None = None,
         temperature: float = 0.0,
         max_tokens: int = 1024,
         enable_thinking: bool = False,
     ) -> RAGAnswer:
-        """端到端检索增强问答：召回（可选精排）→ 组装带来源编号上下文 → LLM 精准回答。"""
+        """端到端检索增强问答：召回（可选指令精排 / CRAG 三态防幻觉门控 / ContextAssembler XML 组装）→ LLM 精准回答。"""
         hits = self.search(
             question,
-            top_k=top_k,
+            top_k=max(top_k, 10) if use_crag_gate else top_k,
             filters=filters,
             doc_id=doc_id,
-            rerank=rerank,
+            rerank=rerank and not use_crag_gate,
+            rerank_instruction=rerank_instruction,
         )
         if not hits:
             return RAGAnswer(
@@ -390,23 +403,136 @@ class OmniLoomPipeline:
                 reranked=rerank,
             )
 
-        ctx_parts: list[str] = []
-        for idx, h in enumerate(hits, start=1):
-            page_tag = f" | Page {h.page_num}" if h.page_num else ""
-            sec_tag = f" | {h.section_path}" if h.section_path else ""
-            body = h.generation_text or h.display_text
-            ctx_parts.append(f"[证据 {idx} · {h.source_name}{page_tag}{sec_tag}]\n{body}")
-        context_block = "\n\n---\n\n".join(ctx_parts)
+        crag_state: str | None = None
+        if use_crag_gate:
+            from omniloom.retrieval.post_retrieval import CRAGConfidenceGate
+            from omniloom.retrieval.schema import RetrievalDocument, RetrievalHit
 
-        sys_msg = system_prompt or (
-            "你是一个严谨的企业知识库问答助手。请严格依据提供的证据片段回答问题，"
-            "在关键结论后标注证据编号（如 [证据 1]）；若证据不足以回答，请明确说明，严禁编造。"
-        )
+            client = self._ensure_model_client()
+            hit_map: dict[str, SearchHit] = {h.chunk_id: h for h in hits}
+            ret_hits = [
+                RetrievalHit(
+                    document=RetrievalDocument(
+                        chunk_id=h.chunk_id,
+                        doc_id=h.doc_id or h.source_name,
+                        text=h.generation_text or h.display_text,
+                        clean_text=h.display_text,
+                        section_path=h.section_path,
+                    ),
+                    score=float(h.score),
+                    source="pipeline",
+                    rank=idx,
+                )
+                for idx, h in enumerate(hits, 1)
+            ]
+
+            def _retry_search(rewritten_q: str, k: int) -> list[RetrievalHit]:
+                new_hits = self.search(rewritten_q, top_k=k, filters=filters, doc_id=doc_id, rerank=False)
+                out_list: list[RetrievalHit] = []
+                for i, nh in enumerate(new_hits, 1):
+                    hit_map[nh.chunk_id] = nh
+                    out_list.append(
+                        RetrievalHit(
+                            document=RetrievalDocument(
+                                chunk_id=nh.chunk_id,
+                                doc_id=nh.doc_id or nh.source_name,
+                                text=nh.generation_text or nh.display_text,
+                                clean_text=nh.display_text,
+                                section_path=nh.section_path,
+                            ),
+                            score=float(nh.score),
+                            source="pipeline_retry",
+                            rank=i,
+                        )
+                    )
+                return out_list
+
+            gate = CRAGConfidenceGate(client)
+            decision = gate.evaluate(
+                question,
+                ret_hits,
+                retriever_fn=_retry_search,
+                high_threshold=crag_high_threshold,
+                low_threshold=crag_low_threshold,
+                top_k=top_k,
+            )
+            crag_state = decision.state
+            if decision.refused:
+                return RAGAnswer(
+                    question=question,
+                    answer="知识库中未检索到与该问题主体直接相关的可靠依据，已触发 CRAG 零幻觉安全拒答。",
+                    hits=[],
+                    reranked=True,
+                    crag_state=decision.state,
+                    refused=True,
+                    latency_ms=decision.latency_ms,
+                )
+            hits = [
+                hit_map[rh.chunk_id].model_copy(update={"rank": idx, "score": float(rh.score)})
+                for idx, rh in enumerate(decision.hits[:top_k], 1)
+                if rh.chunk_id in hit_map
+            ]
+
+        conflicts_detected: list[dict[str, Any]] = []
+        if assemble_context:
+            from omniloom.retrieval.post_retrieval import ContextAssembler
+            from omniloom.retrieval.schema import RetrievalDocument, RetrievalHit
+
+            ret_hits = [
+                RetrievalHit(
+                    document=RetrievalDocument(
+                        chunk_id=h.chunk_id,
+                        doc_id=h.source_name or h.doc_id,
+                        text=h.generation_text or h.display_text,
+                        clean_text=h.generation_text or h.display_text,
+                        section_path=h.section_path,
+                        department=str(h.labels.get("department", h.labels.get("dept", "general"))),
+                        status=str(h.labels.get("status", "active")),
+                        effective_date=str(h.labels.get("effective_date", "2025-07-01")),
+                    ),
+                    score=float(h.score),
+                    source="pipeline",
+                    rank=idx,
+                )
+                for idx, h in enumerate(hits, 1)
+            ]
+            asm = ContextAssembler(doc_embeddings=None, max_budget_tokens=max_context_tokens).assemble(
+                ret_hits,
+                min_score=0.0,
+                mmr_lambda=mmr_lambda,
+            )
+            context_block = asm.context
+            conflicts_detected = asm.conflicts_detected
+            default_sys = (
+                "你是一个严谨的企业知识库问答助手。请严格依据提供的 <evidence id=\"E#\"> XML 证据块回答问题，"
+                "在关键结论后标注对应引用编号（如 [E1]）；若证据不足以回答，请明确说明，严禁编造。"
+            )
+        else:
+            ctx_parts: list[str] = []
+            for idx, h in enumerate(hits, start=1):
+                page_tag = f" | Page {h.page_num}" if h.page_num else ""
+                sec_tag = f" | {h.section_path}" if h.section_path else ""
+                body = h.generation_text or h.display_text
+                ctx_parts.append(f"[证据 {idx} · {h.source_name}{page_tag}{sec_tag}]\n{body}")
+            context_block = "\n\n---\n\n".join(ctx_parts)
+            default_sys = (
+                "你是一个严谨的企业知识库问答助手。请严格依据提供的证据片段回答问题，"
+                "在关键结论后标注证据编号（如 [证据 1]）；若证据不足以回答，请明确说明，严禁编造。"
+            )
+
+        sys_msg = system_prompt or default_sys
         user_msg = f"以下是检索到的参考证据：\n\n{context_block}\n\n请基于上述证据准确回答问题：{question}"
 
         if self._llm_fn is not None and self._model_client is None:
             text = self._llm_fn(sys_msg, user_msg)
-            return RAGAnswer(question=question, answer=text, hits=hits, reranked=rerank)
+            return RAGAnswer(
+                question=question,
+                answer=text,
+                hits=hits,
+                reranked=rerank or use_crag_gate,
+                crag_state=crag_state,
+                conflicts_detected=conflicts_detected,
+            )
 
         client = self._ensure_model_client()
         resp: ChatResponse = client.chat(
@@ -427,8 +553,44 @@ class OmniLoomPipeline:
             prompt_tokens=resp.prompt_tokens,
             completion_tokens=resp.completion_tokens,
             cache_hit_tokens=resp.cache_hit_tokens,
-            reranked=rerank,
+            reranked=rerank or use_crag_gate,
+            crag_state=crag_state,
+            conflicts_detected=conflicts_detected,
         )
+
+    def vision_ask(
+        self,
+        question: str,
+        *,
+        vision_index_path: str | Path | None = None,
+        top_k: int = 3,
+        rerank: bool = True,
+        use_gmm: bool = True,
+    ) -> Any:
+        """视觉原生多模态直连问答：自动发现治理导出的 `vision_index.json` → Qwen3-VL 检索/精排 → ViDoRAG GMM 选页 → VLM 跨页精读。"""
+        from omniloom.retrieval.multimodal import AgenticVisualQA, VisualNativeRetriever, load_vision_index
+
+        if vision_index_path is not None:
+            index_files = [Path(vision_index_path).expanduser().resolve()]
+        else:
+            index_files = sorted(self.governed_dir.rglob("vision_index.json"))
+        if not index_files:
+            raise FileNotFoundError(
+                f"未在工作空间 {self.governed_dir} 发现 vision_index.json；"
+                "请在初始化 OmniLoomPipeline 时设置 export_vision_index=True 或显式传入 vision_index_path。"
+            )
+
+        pages = []
+        for idx_file in index_files:
+            pages.extend(load_vision_index(idx_file))
+
+        client = self._ensure_model_client()
+        v_retriever = VisualNativeRetriever(pages, model_client=client, cache_dir=self.kb_dir / "vision_cache")
+        hits, gmm = v_retriever.search_pages(question, top_k=top_k, rerank=rerank, use_gmm=use_gmm)
+        qa = AgenticVisualQA(client)
+        res = qa.answer_pages(question, [h.page for h in hits])
+        res.gmm_result = gmm
+        return res
 
     def status(self) -> dict[str, Any]:
         """返回当前工作空间与向量库的综合状态台账。"""

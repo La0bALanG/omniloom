@@ -1,11 +1,12 @@
 # OmniLoom 架构总览与快速上手指南
 
-OmniLoom 是一套面向生产级 RAG（检索增强生成）与 Agent 应用的一体化 Python 基础设施 SDK，将日常 RAG 工程中最耗时、最容易碎片化的四层核心能力统一封装在同一个包内，并坚持**契约解耦、按需安装、零密钥硬编码、CLI 与 Python API 对等**的工程原则：
+OmniLoom 是一套面向生产级 RAG（检索增强生成）与 Agent 应用的一体化 Python 基础设施 SDK，将日常 RAG 工程中最耗时、最容易碎片化的五层核心能力统一封装在同一个包内，并坚持**契约解耦、按需安装、零密钥硬编码、CLI 与 Python API 对等**的工程原则：
 
 1. **大模型通用高可用 API 层（`omniloom.models`）**：同步/异步 OpenAI 兼容协议 LLM 与 VLM 客户端（拒绝混杂 Anthropic 私有协议）、硅基流动（SiliconFlow）专用 Embedding/Reranker 适配器（含 MRL 弹性降维）、百度 PaddleOCR 官方异步作业 API 适配器；内置令牌桶限流、自适应熔断器、Prefix Caching 成本与预算控制、SSE 健壮解析、多上游故障转移与本地 Mock 测试服务器。
 2. **异构向量库统一封装与向量计算层（`omniloom.stores` + `omniloom.vectors`）**：统一工厂 `create_vector_store(engine=...)` 无缝切换 7 套引擎（`qdrant`、`milvus`、`chroma`、`lancedb`、`faiss`、`redis`、`numpy`）；内建声明式 `MetadataFilter` 标量预过滤、FAISS Filtered-ANN 过滤坍塌自适应保护、SQ8 / 1-bit Binary Quantization 量化重打分与 `SQLiteDocStore` 父块/视觉资产持久化台账。
 3. **全格式文档资产知识治理层（`omniloom.governance`）**：覆盖 PDF、DOCX/DOC、PPTX/PPT、XLSX/XLS、HTML、XML、Markdown、CSV/TSV、EPUB、TXT、RTF、图像等 16+ 格式，经过六阶段治理流水线统一收敛为**同构 Markdown + 伴生 `content_list.json`（含双向行列/PDF 坐标 SourceMap）+ MD5 去重资产池 + 可选全页 `vision_index.json`**。
-4. **多模态文档切片与入库层（`omniloom.chunking`）**：覆盖 5 大家族 16 种前沿切片策略（含 `ir_rechunk`、`hybrid_modal`、AST 代码切片、语义断点/SDPM、父子块、文档摘要、多表示代理、Anthropic Contextual Retrieval、命题切分、Late Chunking 等）、三层自动画像与策略压测路由以及 8 项自动化结构质检门禁。
+4. **多模态文档切片与入库层（`omniloom.chunking`）**：覆盖 5 大家族 16 种前沿切片策略（含 `ir_rechunk`、`hybrid_modal`、AST 代码切片、语义断点/SDPM、父子块、文档摘要、多表示代理、Contextual Retrieval、命题切分、Late Chunking 等）、三层自动画像与策略压测路由以及 8 项自动化结构质检门禁。
+5. **混合检索、后检索工程与视觉原生多模态层（`omniloom.retrieval`）**：整合 7+1 查询变换与 ApeRAG 风格自适应多通道检索、指令感知精排 / Reasoning Listwise / CRAG 三态防幻觉门控 / Provence 剪枝与冲突隔离 `ContextAssembler`，以及 Qwen3-VL 原生像素检索 / Google MUVERA / Light-ColPali 语义 Merging / ViDoRAG GMM 与 Thinking-with-Images 视觉工具箱。
 
 ---
 
@@ -46,7 +47,8 @@ OmniLoom 要求 **Python >= 3.11**，按场景提供轻量化与全功能可选�
 | 指定单一向量库 | `pip install "omniloom[qdrant]"`（或 `milvus` / `chroma` / `lancedb` / `faiss` / `redis`） | 仅安装目标生产向量库驱动 |
 | 全部 7 套向量库驱动 | `pip install "omniloom[stores]"` | 一次装齐 Qdrant/Milvus/Chroma/LanceDB/FAISS/Redis 全部引擎 |
 | AST 代码切片与中文 BM25 | `pip install "omniloom[ast,bm25]"` | 启用 Tree-sitter AST 代码切分与 jieba/BM25 混合评分 |
-| 全量全家桶 | `pip install "omniloom[all]"` | 安装全部治理、向量库与前沿切片依赖 |
+| 全栈检索、精排与视觉多模态 | `pip install "omniloom[retrieval]"` | 启用多路混合检索、Qdrant 原生 DBSF/MultiVector、后检索精排压缩与视觉预处理工具箱 |
+| 全量全家桶 | `pip install "omniloom[all]"` | 安装全部治理、向量库、前沿切片与全栈检索/多模态依赖 |
 
 国内环境建议追加清华源加速：
 
@@ -133,4 +135,5 @@ with OmniLoomPipeline(workspace_dir="./my_kb", vector_engine="qdrant") as pipe:
 | [02_vector_stores_sdk.md](./02_vector_stores_sdk.md) | `omniloom.stores` 7 大向量库统一封装、`MetadataFilter`、`omniloom.vectors` 度量/量化、`SQLiteDocStore` 与 `omniloom-vdb` CLI |
 | [03_governance_sdk.md](./03_governance_sdk.md) | `omniloom.governance` 16+ 格式六阶段知识治理、同构 Markdown 与 `content_list.json` 契约、门禁审计与 `omniloom-govern` CLI |
 | [04_chunking_sdk.md](./04_chunking_sdk.md) | `omniloom.chunking` 5 大家族 16 种切片策略、自动画像/压测路由、8 项门禁与 `omniloom-chunk` CLI |
-| [05_pipeline_and_cli.md](./05_pipeline_and_cli.md) | `OmniLoomPipeline` 端到端编排 API 与 5 个独立/统一 CLI 命令大全 |
+| [05_pipeline_and_cli.md](./05_pipeline_and_cli.md) | `OmniLoomPipeline` 端到端编排 API 与 6 个独立/统一 CLI 命令大全 |
+| [06_retrieval_and_multimodal_sdk.md](./06_retrieval_and_multimodal_sdk.md) | `omniloom.retrieval` 查询变换、多路混合检索、精排/CRAG/压缩组装、视觉原生检索与 `omniloom-retrieve` CLI |
